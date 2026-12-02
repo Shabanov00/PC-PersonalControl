@@ -6,6 +6,7 @@ import worker, {
   getKeyboardAction,
   getNewYearGreetingYear,
   isHolidayDate,
+  isUneditableTelegramMessageError,
 } from '../src/index.js';
 
 describe('relay endpoints', () => {
@@ -66,6 +67,18 @@ describe('relay endpoints', () => {
     expect(isHolidayDate(Date.UTC(2026, 11, 30, 23))).toBe(true);
     expect(isHolidayDate(Date.UTC(2027, 0, 14, 22, 59))).toBe(true);
     expect(isHolidayDate(Date.UTC(2027, 0, 14, 23))).toBe(false);
+  });
+
+  it('recognizes only Telegram edit failures that should replace the dashboard', () => {
+    expect(isUneditableTelegramMessageError(
+      new Error("Telegram API editMessageText failed (400): Bad Request: message can't be edited"),
+    )).toBe(true);
+    expect(isUneditableTelegramMessageError(
+      new Error('Telegram API editMessageText failed (400): Bad Request: message to edit not found'),
+    )).toBe(true);
+    expect(isUneditableTelegramMessageError(
+      new Error('Telegram API editMessageText failed (429): Too Many Requests'),
+    )).toBe(false);
   });
 
   it('dispatches only configured seasonal cron events', async () => {

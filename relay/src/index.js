@@ -108,6 +108,15 @@ export function isHolidayDate(timestamp) {
   const day = Number(parts.find((part) => part.type === 'day')?.value);
   return (month === 12 && day === 31) || (month === 1 && day <= 14);
 }
+
+export function isUneditableTelegramMessageError(error) {
+  const message = error instanceof Error ? error.message.toLowerCase() : '';
+  return [
+    'message to edit not found',
+    "message can't be edited",
+    'message can not be edited',
+  ].some((reason) => message.includes(reason));
+}
 const ALLOWED_ACTIONS = new Set([
   'status',
   'sleep',
@@ -1030,7 +1039,7 @@ export class Household extends DurableObject {
         if (message.includes('message is not modified')) {
           return { message_id: targetId };
         }
-        if (!message.includes('message to edit not found')) throw error;
+        if (!isUneditableTelegramMessageError(error)) throw error;
         this.setSetting(`dashboard_message_id:${chatId}`, '');
       }
     }
