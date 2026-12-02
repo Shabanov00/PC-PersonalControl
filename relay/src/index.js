@@ -7,6 +7,12 @@ const PAIRING_TTL_MS = 10 * 60 * 1000;
 const COMMAND_TIMEOUT_MS = 30 * 1000;
 const MAX_PAIRING_REQUESTS_PER_HOUR = 6;
 const MAX_PAIR_CLAIMS_PER_HOUR = 10;
+const HOLIDAY_TIME_ZONE = 'Europe/Berlin';
+const HOLIDAY_CRON_ACTIONS = new Map([
+  ['0 23 30 12 *', 'activate'],
+  ['0 23 31 12 *', 'greeting'],
+  ['0 23 14 1 *', 'deactivate'],
+]);
 const KEYBOARD_ACTIONS = new Map([
   ['📊 Статус', 'status'],
   ['🌙 Сон', 'sleep'],
@@ -27,22 +33,53 @@ const KEYBOARD_ACTIONS = new Map([
   ['📶 Тест скорости', 'speed_test'],
   ['❔ Подсказка', 'help'],
 ]);
+const HOLIDAY_LABELS = new Map([
+  ['📊 Статус', '🎄 Статус'],
+  ['🌙 Сон', '🌙 Сон ❄️'],
+  ['🔒 Заблокировать', '🔒 Заблокировать 🎀'],
+  ['⏻ Выключить', '⏻ Выключить 🎁'],
+  ['🔄 Перезагрузить', '🔄 Перезагрузить ✨'],
+  ['⏱ Таймер', '⏱ Таймер ❄️'],
+  ['✖️ Отменить таймер', '✖️ Отменить таймер 🎀'],
+  ['🌅 Разбудить', '🌅 Разбудить 🌟'],
+  ['🔉 −2%', '🔉 −2% 🎶'],
+  ['🔊 +2%', '🔊 +2% 🎶'],
+  ['🎚 Громкость', '🎚 Громкость 🎶'],
+  ['🔢 Своя громкость', '🔢 Своя громкость 🎶'],
+  ['🔇 Вкл/выкл звук', '🔇 Вкл/выкл звук 🎶'],
+  ['⏯ Плей/пауза', '⏯ Плей/пауза 🎶'],
+  ['⏮ Предыдущий трек', '⏮ Предыдущий трек 🎶'],
+  ['⏭ Следующий трек', '⏭ Следующий трек 🎶'],
+  ['📶 Тест скорости', '📶 Тест скорости ❄️'],
+  ['❔ Подсказка', '❔ Подсказка 🎁'],
+]);
+const HOLIDAY_KEYBOARD_ACTIONS = new Map(
+  [...HOLIDAY_LABELS].flatMap(([label, holidayLabel]) => {
+    const action = KEYBOARD_ACTIONS.get(label);
+    return action ? [[holidayLabel, action]] : [];
+  }),
+);
 const DEVICE_BUTTON = /^(?:✅ )?💻 .+ \[([a-f0-9]{12})\] (?:🟢|⚪)$/u;
 
-export function createMainKeyboard() {
+export function createMainKeyboard(holiday = false) {
+  const keyboard = [
+    [{ text: '📊 Статус' }, { text: '📱 Устройства' }],
+    [{ text: '🌙 Сон' }, { text: '🔒 Заблокировать' }],
+    [{ text: '⏻ Выключить' }, { text: '🔄 Перезагрузить' }],
+    [{ text: '⏱ Таймер' }, { text: '✖️ Отменить таймер' }],
+    [{ text: '🌅 Разбудить' }],
+    [{ text: '🔉 −2%' }, { text: '🔊 +2%' }, { text: '🎚 Громкость' }],
+    [{ text: '🔢 Своя громкость' }, { text: '🔇 Вкл/выкл звук' }],
+    [{ text: '⏯ Плей/пауза' }, { text: '⏮ Предыдущий трек' }],
+    [{ text: '⏭ Следующий трек' }, { text: '📶 Тест скорости' }],
+    [{ text: '❔ Подсказка' }],
+  ];
   return {
-    keyboard: [
-      [{ text: '📊 Статус' }, { text: '📱 Устройства' }],
-      [{ text: '🌙 Сон' }, { text: '🔒 Заблокировать' }],
-      [{ text: '⏻ Выключить' }, { text: '🔄 Перезагрузить' }],
-      [{ text: '⏱ Таймер' }, { text: '✖️ Отменить таймер' }],
-      [{ text: '🌅 Разбудить' }],
-      [{ text: '🔉 −2%' }, { text: '🔊 +2%' }, { text: '🎚 Громкость' }],
-      [{ text: '🔢 Своя громкость' }, { text: '🔇 Вкл/выкл звук' }],
-      [{ text: '⏯ Плей/пауза' }, { text: '⏮ Предыдущий трек' }],
-      [{ text: '⏭ Следующий трек' }, { text: '📶 Тест скорости' }],
-      [{ text: '❔ Подсказка' }],
-    ],
+    keyboard: holiday
+      ? keyboard.map((row) => row.map(({ text }) => ({
+          text: HOLIDAY_LABELS.get(text) ?? text,
+        })))
+      : keyboard,
     resize_keyboard: true,
     is_persistent: true,
     input_field_placeholder: 'Выберите действие',
@@ -50,7 +87,26 @@ export function createMainKeyboard() {
 }
 
 export function getKeyboardAction(text) {
-  return KEYBOARD_ACTIONS.get(text) ?? null;
+  return KEYBOARD_ACTIONS.get(text) ?? HOLIDAY_KEYBOARD_ACTIONS.get(text) ?? null;
+}
+
+export function getNewYearGreetingYear(scheduledTime) {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: HOLIDAY_TIME_ZONE,
+    year: 'numeric',
+  }).formatToParts(new Date(scheduledTime));
+  return Number(parts.find((part) => part.type === 'year')?.value);
+}
+
+export function isHolidayDate(timestamp) {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: HOLIDAY_TIME_ZONE,
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(new Date(timestamp));
+  const month = Number(parts.find((part) => part.type === 'month')?.value);
+  const day = Number(parts.find((part) => part.type === 'day')?.value);
+  return (month === 12 && day === 31) || (month === 1 && day <= 14);
 }
 const ALLOWED_ACTIONS = new Set([
   'status',
@@ -90,6 +146,21 @@ export default {
 
     const household = env.HOUSEHOLD.get(env.HOUSEHOLD.idFromName('primary'));
     return household.fetch(request);
+  },
+  async scheduled(controller, env) {
+    const action = HOLIDAY_CRON_ACTIONS.get(controller.cron);
+    if (!action) return;
+    const household = env.HOUSEHOLD.get(env.HOUSEHOLD.idFromName('primary'));
+    const response = await household.fetch(
+      new Request(`https://relay.internal/internal/seasonal/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scheduledTime: controller.scheduledTime }),
+      }),
+    );
+    if (!response.ok) {
+      throw new Error(`Holiday task failed (${response.status}): ${await response.text()}`);
+    }
   },
 };
 
@@ -142,6 +213,12 @@ export class Household extends DurableObject {
 
   async fetch(request) {
     const url = new URL(request.url);
+    const seasonalAction = /^\/internal\/seasonal\/(activate|greeting|deactivate)$/.exec(
+      url.pathname,
+    );
+    if (seasonalAction && request.method === 'POST') {
+      return this.handleSeasonalAction(seasonalAction[1], request);
+    }
     if (url.pathname === '/telegram/webhook' && request.method === 'POST') {
       if (!this.isWebhookAuthorized(request)) {
         return new Response('Unauthorized', { status: 401 });
@@ -354,7 +431,9 @@ export class Household extends DurableObject {
     await this.telegram('editMessageText', {
       chat_id: pending.chat_id,
       message_id: pending.message_id,
-      text: resultText || (payload.ok ? '✅ Готово.' : '⚠️ Команда не выполнена.'),
+      text: this.dashboardText(
+        resultText || (payload.ok ? '✅ Готово.' : '⚠️ Команда не выполнена.'),
+      ),
     });
   }
 
@@ -426,6 +505,7 @@ export class Household extends DurableObject {
       }
       return;
     }
+    await this.sendPendingNewYearGreeting(chatId);
     if (text === '📱 Устройства' || command === '/devices') {
       await this.upsertDashboard(
         chatId,
@@ -437,7 +517,7 @@ export class Household extends DurableObject {
     if (text === '⬅️ Главное меню') {
       await this.upsertDashboard(
         chatId,
-        'Управление компьютерами',
+        this.dashboardTitle(),
         await this.mainKeyboard(chatId),
       );
       return;
@@ -476,7 +556,7 @@ export class Household extends DurableObject {
       case '/help':
         await this.upsertDashboard(
           chatId,
-          'Управление компьютерами',
+          this.dashboardTitle(),
           await this.mainKeyboard(chatId),
         );
         break;
@@ -622,7 +702,7 @@ export class Household extends DurableObject {
         });
         await this.upsertDashboard(
           chatId,
-          'Управление компьютерами',
+          this.dashboardTitle(),
           await this.mainKeyboard(chatId),
           callback.message.message_id,
         );
@@ -643,7 +723,7 @@ export class Household extends DurableObject {
       await this.telegram('answerCallbackQuery', { callback_query_id: callback.id });
       await this.upsertDashboard(
         chatId,
-        'Управление компьютерами',
+        this.dashboardTitle(),
         await this.mainKeyboard(chatId),
         callback.message.message_id,
       );
@@ -676,7 +756,7 @@ export class Household extends DurableObject {
       });
       await this.upsertDashboard(
         chatId,
-        'Управление компьютерами',
+        this.dashboardTitle(),
         await this.mainKeyboard(chatId),
         callback.message.message_id,
       );
@@ -690,7 +770,7 @@ export class Household extends DurableObject {
       });
       await this.upsertDashboard(
         chatId,
-        'Управление компьютерами',
+        this.dashboardTitle(),
         await this.mainKeyboard(chatId),
         callback.message.message_id,
       );
@@ -699,7 +779,7 @@ export class Household extends DurableObject {
     await this.telegram('answerCallbackQuery', { callback_query_id: callback.id });
     const dashboard = await this.upsertDashboard(
       chatId,
-      'Управление компьютерами',
+      this.dashboardTitle(),
       await this.mainKeyboard(chatId),
       callback.message.message_id,
     );
@@ -742,6 +822,7 @@ export class Household extends DurableObject {
       return;
     }
     this.setSetting('owner_chat_id', chatId);
+    await this.sendPendingNewYearGreeting(chatId);
     this.ctx.storage.sql.exec(
       "UPDATE devices SET state = 'approved' WHERE device_id = ?",
       deviceId,
@@ -827,7 +908,64 @@ export class Household extends DurableObject {
   }
 
   async mainKeyboard() {
-    return createMainKeyboard();
+    return createMainKeyboard(isHolidayDate(Date.now()));
+  }
+
+  dashboardTitle() {
+    return isHolidayDate(Date.now())
+      ? 'Новогоднее управление компьютерами'
+      : 'Управление компьютерами';
+  }
+
+  dashboardText(text) {
+    if (!isHolidayDate(Date.now()) || text.startsWith('🎄 ')) {
+      return text;
+    }
+    return `🎄 ${text} ❄️`;
+  }
+
+  async handleSeasonalAction(action, request) {
+    if (action === 'activate' || action === 'deactivate') {
+      const enabled = isHolidayDate(Date.now());
+      const ownerChatId = this.getSetting('owner_chat_id');
+      if (ownerChatId) {
+        await this.upsertDashboard(
+          ownerChatId,
+          this.dashboardTitle(),
+          await this.mainKeyboard(),
+        );
+      }
+      return Response.json({ status: enabled ? 'activated' : 'deactivated' });
+    }
+
+    const { scheduledTime } = await request.json();
+    if (!Number.isFinite(scheduledTime)) {
+      return Response.json({ error: 'Invalid scheduled time.' }, { status: 400 });
+    }
+    const year = getNewYearGreetingYear(scheduledTime);
+    await this.sendNewYearGreeting(year);
+    return Response.json({ status: 'greeting processed', year });
+  }
+
+  async sendPendingNewYearGreeting(chatId) {
+    const year = Number(this.getSetting('pending_new_year_greeting'));
+    if (Number.isInteger(year) && year > 0) {
+      await this.sendNewYearGreeting(year, chatId);
+    }
+  }
+
+  async sendNewYearGreeting(year, chatId = this.getSetting('owner_chat_id')) {
+    if (this.getSetting(`new_year_greeting_sent:${year}`) === '1') return;
+    if (!chatId) {
+      this.setSetting('pending_new_year_greeting', String(year));
+      return;
+    }
+    await this.sendMessage(
+      chatId,
+      'С Новым годом! 🎄🎉 Желаю счастья, здоровья, радости и исполнения желаний в новом году! ✨',
+    );
+    this.setSetting(`new_year_greeting_sent:${year}`, '1');
+    this.setSetting('pending_new_year_greeting', '');
   }
 
   async deviceKeyboard() {
@@ -851,13 +989,14 @@ export class Household extends DurableObject {
     const response = await this.telegram('editMessageText', {
       chat_id: chatId,
       message_id: messageId,
-      text,
+      text: this.dashboardText(text),
       ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
     });
     return response;
   }
 
   async upsertDashboard(chatId, text, replyMarkup, messageId) {
+    text = this.dashboardText(text);
     const targetId = messageId ?? this.dashboardMessageId(chatId);
     if (replyMarkup) {
       const sent = await this.sendMessage(chatId, text, {

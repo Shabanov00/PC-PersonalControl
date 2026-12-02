@@ -62,3 +62,9 @@ The bot uses a persistent Telegram reply keyboard for the device selector and
 computer controls. Telegram delivers tapped reply-keyboard labels as ordinary
 text messages; the Worker edits the existing dashboard for command results.
 Pairing approval remains an inline button.
+
+The dashboard switches to a New Year theme at midnight on December 31 and
+returns to its normal appearance at midnight on January 15. The Worker sends
+the owner a short New Year greeting at midnight on January 1. The local device
+time zone was Europe/Berlin at setup; `HOLIDAY_TIME_ZONE` and the UTC Cron
+Triggers must be updated together if that time zone changes.

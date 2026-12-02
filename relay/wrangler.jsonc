@@ -5,6 +5,13 @@
   "compatibility_date": "2026-12-02",
   "workers_dev": true,
   "preview_urls": false,
+  "triggers": {
+    "crons": [
+      "0 23 30 12 *",
+      "0 23 31 12 *",
+      "0 23 14 1 *"
+    ]
+  },
   "durable_objects": {
     "bindings": [
       {

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import worker, {
   createMainKeyboard,
   getKeyboardAction,
+  getNewYearGreetingYear,
+  isHolidayDate,
 } from '../src/index.js';
 
 describe('relay endpoints', () => {
@@ -43,6 +45,58 @@ describe('relay endpoints', () => {
     expect(getKeyboardAction('⏯ Плей/пауза')).toBe('media_play_pause');
     expect(getKeyboardAction('⏮ Предыдущий трек')).toBe('media_previous');
     expect(getKeyboardAction('⏭ Следующий трек')).toBe('media_next');
+  });
+
+  it('uses a seasonal keyboard while keeping every holiday button actionable', () => {
+    const markup = createMainKeyboard(true);
+    const labels = markup.keyboard.flat().map((button) => button.text);
+
+    expect(labels).toContain('🎄 Статус');
+    expect(labels).toContain('⏯ Плей/пауза 🎶');
+    expect(getKeyboardAction('🎄 Статус')).toBe('status');
+    expect(getKeyboardAction('⏯ Плей/пауза 🎶')).toBe('media_play_pause');
+    expect(getKeyboardAction('⏭ Следующий трек 🎶')).toBe('media_next');
+  });
+
+  it('uses the Berlin local year for the midnight greeting', () => {
+    expect(getNewYearGreetingYear(Date.UTC(2026, 11, 31, 23))).toBe(2027);
+  });
+
+  it('switches the holiday theme on Dec 31 and removes it at Jan 15 midnight', () => {
+    expect(isHolidayDate(Date.UTC(2026, 11, 30, 23))).toBe(true);
+    expect(isHolidayDate(Date.UTC(2027, 0, 14, 22, 59))).toBe(true);
+    expect(isHolidayDate(Date.UTC(2027, 0, 14, 23))).toBe(false);
+  });
+
+  it('dispatches only configured seasonal cron events', async () => {
+    const calls = [];
+    const scheduledEnv = {
+      HOUSEHOLD: {
+        idFromName: (name) => name,
+        get: (id) => ({
+          fetch: async (request) => {
+            calls.push({
+              id,
+              path: new URL(request.url).pathname,
+              payload: await request.json(),
+            });
+            return new Response('ok');
+          },
+        }),
+      },
+    };
+
+    await worker.scheduled({
+      cron: '0 23 30 12 *',
+      scheduledTime: Date.UTC(2026, 11, 30, 23),
+    }, scheduledEnv);
+    await worker.scheduled({ cron: '0 0 * * *', scheduledTime: Date.now() }, scheduledEnv);
+
+    expect(calls).toEqual([{
+      id: 'primary',
+      path: '/internal/seasonal/activate',
+      payload: { scheduledTime: Date.UTC(2026, 11, 30, 23) },
+    }]);
   });
 
   it('exposes a minimal health check', async () => {
