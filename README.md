@@ -34,7 +34,12 @@ system-action flow is implemented.
 
 The bot's persistent reply keyboard contains the computer controls and device
 selector. Telegram sends a button's label as a message when tapped; the bot
-updates its dashboard in place for command results.
+updates its dashboard in place for command results. The compact keyboard groups
+power controls, a three-button previous/play-pause/next media row, and volume
+controls. Help and wake buttons are hidden because they are not useful until
+their underlying flows are available. Volume status uses 17 compact markers
+and shows the exact percentage; brightness is omitted because it is not
+reliable across supported displays.
 
 The relay client supports exact 0–100% volume entry, mute, and media
 play/pause/previous/next controls. macOS media commands target a running Music

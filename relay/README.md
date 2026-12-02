@@ -61,7 +61,12 @@ not part of this relay flow.
 The bot uses a persistent Telegram reply keyboard for the device selector and
 computer controls. Telegram delivers tapped reply-keyboard labels as ordinary
 text messages; the Worker edits the existing dashboard for command results.
-Pairing approval remains an inline button.
+The keyboard keeps related controls together, with previous/play-pause/next on
+one media row. Help and wake are hidden from the active keyboard; old labels
+remain accepted for compatibility. Volume is displayed from 0% to 100% with
+17 compact markers. Brightness is intentionally omitted because reported
+values are not reliable across supported displays. Pairing approval remains an
+inline button.
 
 The dashboard switches to a New Year theme at midnight on December 31 and
 returns to its normal appearance at midnight on January 15. The Worker sends

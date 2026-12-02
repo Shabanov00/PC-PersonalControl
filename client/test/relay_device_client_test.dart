@@ -58,12 +58,27 @@ void main() {
           await send('volume-set', 'volume_set', {'value': 37});
       expect(volumeResponse['ok'], isTrue);
       expect(volumeResponse['text'], contains('37%'));
+      expect(
+        RegExp('[●○]').allMatches(volumeResponse['text'] as String),
+        hasLength(17),
+      );
+      expect(
+        RegExp('●').allMatches(volumeResponse['text'] as String),
+        hasLength(6),
+      );
       expect(controls.volumeValue, 37);
 
       final muteResponse = await send('mute', 'volume_mute');
       expect(muteResponse['ok'], isTrue);
       expect(controls.muted, isTrue);
       expect(muteResponse['text'], contains('без звука'));
+
+      final statusResponse = await send('muted-status', 'status');
+      expect(statusResponse['ok'], isTrue);
+      expect(
+        RegExp('без звука').allMatches(statusResponse['text'] as String),
+        hasLength(1),
+      );
 
       for (final (action, count) in [
         ('media_play_pause', 1),

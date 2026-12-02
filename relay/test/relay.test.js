@@ -19,6 +19,7 @@ describe('relay endpoints', () => {
       input_field_placeholder: 'Выберите действие',
     });
     expect(markup.inline_keyboard).toBeUndefined();
+    expect(markup.keyboard.map((row) => row.length)).toEqual([2, 2, 2, 2, 3, 3, 2, 1]);
     expect(labels).toEqual(expect.arrayContaining([
       '📊 Статус',
       '🌙 Сон',
@@ -27,25 +28,29 @@ describe('relay endpoints', () => {
       '🔄 Перезагрузить',
       '⏱ Таймер',
       '✖️ Отменить таймер',
-      '🌅 Разбудить',
       '🔉 −2%',
       '🔊 +2%',
       '🎚 Громкость',
-      '🔢 Своя громкость',
-      '🔇 Вкл/выкл звук',
+      '🔢 Задать %',
+      '🔇 Звук',
       '⏯ Плей/пауза',
-      '⏮ Предыдущий трек',
-      '⏭ Следующий трек',
+      '⏮ Назад',
+      '⏭ Вперёд',
       '📶 Тест скорости',
-      '❔ Подсказка',
     ]));
+    expect(labels).not.toContain('❔ Подсказка');
+    expect(labels).not.toContain('🌅 Разбудить');
     expect(getKeyboardAction('📊 Статус')).toBe('status');
     expect(getKeyboardAction('🔉 −2%')).toBe('volume_down');
-    expect(getKeyboardAction('🔢 Своя громкость')).toBe('volume_set');
-    expect(getKeyboardAction('🔇 Вкл/выкл звук')).toBe('volume_mute');
+    expect(getKeyboardAction('🔢 Задать %')).toBe('volume_set');
+    expect(getKeyboardAction('🔇 Звук')).toBe('volume_mute');
     expect(getKeyboardAction('⏯ Плей/пауза')).toBe('media_play_pause');
-    expect(getKeyboardAction('⏮ Предыдущий трек')).toBe('media_previous');
-    expect(getKeyboardAction('⏭ Следующий трек')).toBe('media_next');
+    expect(getKeyboardAction('⏮ Назад')).toBe('media_previous');
+    expect(getKeyboardAction('⏭ Вперёд')).toBe('media_next');
+    expect(getKeyboardAction('🌅 Разбудить')).toBe('wake');
+    expect(getKeyboardAction('❔ Подсказка')).toBe('help');
+    expect(getKeyboardAction('⏭ Следующий трек 🎶')).toBe('media_next');
+    expect(getKeyboardAction('❔ Подсказка 🎁')).toBe('help');
   });
 
   it('uses a seasonal keyboard while keeping every holiday button actionable', () => {
@@ -54,9 +59,11 @@ describe('relay endpoints', () => {
 
     expect(labels).toContain('🎄 Статус');
     expect(labels).toContain('⏯ Плей/пауза 🎶');
+    expect(labels).not.toContain('❔ Подсказка');
+    expect(labels).not.toContain('🌅 Разбудить');
     expect(getKeyboardAction('🎄 Статус')).toBe('status');
     expect(getKeyboardAction('⏯ Плей/пауза 🎶')).toBe('media_play_pause');
-    expect(getKeyboardAction('⏭ Следующий трек 🎶')).toBe('media_next');
+    expect(getKeyboardAction('⏭ Вперёд 🎶')).toBe('media_next');
   });
 
   it('uses the Berlin local year for the midnight greeting', () => {

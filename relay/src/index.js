@@ -25,11 +25,15 @@ const KEYBOARD_ACTIONS = new Map([
   ['🔉 −2%', 'volume_down'],
   ['🔊 +2%', 'volume_up'],
   ['🎚 Громкость', 'volume_status'],
+  ['🔢 Задать %', 'volume_set'],
+  ['🔇 Звук', 'volume_mute'],
+  ['⏮ Назад', 'media_previous'],
+  ['⏭ Вперёд', 'media_next'],
+  ['⏮ Предыдущий трек', 'media_previous'],
+  ['⏭ Следующий трек', 'media_next'],
   ['🔢 Своя громкость', 'volume_set'],
   ['🔇 Вкл/выкл звук', 'volume_mute'],
   ['⏯ Плей/пауза', 'media_play_pause'],
-  ['⏮ Предыдущий трек', 'media_previous'],
-  ['⏭ Следующий трек', 'media_next'],
   ['📶 Тест скорости', 'speed_test'],
   ['❔ Подсказка', 'help'],
 ]);
@@ -41,17 +45,15 @@ const HOLIDAY_LABELS = new Map([
   ['🔄 Перезагрузить', '🔄 Перезагрузить ✨'],
   ['⏱ Таймер', '⏱ Таймер ❄️'],
   ['✖️ Отменить таймер', '✖️ Отменить таймер 🎀'],
-  ['🌅 Разбудить', '🌅 Разбудить 🌟'],
   ['🔉 −2%', '🔉 −2% 🎶'],
   ['🔊 +2%', '🔊 +2% 🎶'],
   ['🎚 Громкость', '🎚 Громкость 🎶'],
-  ['🔢 Своя громкость', '🔢 Своя громкость 🎶'],
-  ['🔇 Вкл/выкл звук', '🔇 Вкл/выкл звук 🎶'],
+  ['🔢 Задать %', '🔢 Задать % 🎶'],
+  ['🔇 Звук', '🔇 Звук 🎶'],
+  ['⏮ Назад', '⏮ Назад 🎶'],
+  ['⏭ Вперёд', '⏭ Вперёд 🎶'],
   ['⏯ Плей/пауза', '⏯ Плей/пауза 🎶'],
-  ['⏮ Предыдущий трек', '⏮ Предыдущий трек 🎶'],
-  ['⏭ Следующий трек', '⏭ Следующий трек 🎶'],
   ['📶 Тест скорости', '📶 Тест скорости ❄️'],
-  ['❔ Подсказка', '❔ Подсказка 🎁'],
 ]);
 const HOLIDAY_KEYBOARD_ACTIONS = new Map(
   [...HOLIDAY_LABELS].flatMap(([label, holidayLabel]) => {
@@ -59,6 +61,14 @@ const HOLIDAY_KEYBOARD_ACTIONS = new Map(
     return action ? [[holidayLabel, action]] : [];
   }),
 );
+const LEGACY_HOLIDAY_KEYBOARD_ACTIONS = new Map([
+  ['🌅 Разбудить 🌟', 'wake'],
+  ['🔢 Своя громкость 🎶', 'volume_set'],
+  ['🔇 Вкл/выкл звук 🎶', 'volume_mute'],
+  ['❔ Подсказка 🎁', 'help'],
+  ['⏮ Предыдущий трек 🎶', 'media_previous'],
+  ['⏭ Следующий трек 🎶', 'media_next'],
+]);
 const DEVICE_BUTTON = /^(?:✅ )?💻 .+ \[([a-f0-9]{12})\] (?:🟢|⚪)$/u;
 
 export function createMainKeyboard(holiday = false) {
@@ -67,12 +77,10 @@ export function createMainKeyboard(holiday = false) {
     [{ text: '🌙 Сон' }, { text: '🔒 Заблокировать' }],
     [{ text: '⏻ Выключить' }, { text: '🔄 Перезагрузить' }],
     [{ text: '⏱ Таймер' }, { text: '✖️ Отменить таймер' }],
-    [{ text: '🌅 Разбудить' }],
+    [{ text: '⏮ Назад' }, { text: '⏯ Плей/пауза' }, { text: '⏭ Вперёд' }],
     [{ text: '🔉 −2%' }, { text: '🔊 +2%' }, { text: '🎚 Громкость' }],
-    [{ text: '🔢 Своя громкость' }, { text: '🔇 Вкл/выкл звук' }],
-    [{ text: '⏯ Плей/пауза' }, { text: '⏮ Предыдущий трек' }],
-    [{ text: '⏭ Следующий трек' }, { text: '📶 Тест скорости' }],
-    [{ text: '❔ Подсказка' }],
+    [{ text: '🔢 Задать %' }, { text: '🔇 Звук' }],
+    [{ text: '📶 Тест скорости' }],
   ];
   return {
     keyboard: holiday
@@ -87,7 +95,10 @@ export function createMainKeyboard(holiday = false) {
 }
 
 export function getKeyboardAction(text) {
-  return KEYBOARD_ACTIONS.get(text) ?? HOLIDAY_KEYBOARD_ACTIONS.get(text) ?? null;
+  return KEYBOARD_ACTIONS.get(text)
+    ?? HOLIDAY_KEYBOARD_ACTIONS.get(text)
+    ?? LEGACY_HOLIDAY_KEYBOARD_ACTIONS.get(text)
+    ?? null;
 }
 
 export function getNewYearGreetingYear(scheduledTime) {

@@ -258,7 +258,6 @@ class RelayDeviceClient {
       '🖥 $deviceName · $platform',
       '🕒 ${_formatDateTime(DateTime.now())}',
       _formatVolume(snapshot),
-      if (snapshot.volumeMuted == true) '🔇 Звук выключен',
       if (telemetry.weather != null)
         _formatWeather(telemetry.weather!)
       else if (telemetry.weatherError != null)
@@ -284,10 +283,10 @@ class RelayDeviceClient {
       return '🔊 Громкость недоступна'
           '${snapshot.volumeError == null ? '' : ': ${snapshot.volumeError}'}';
     }
-    final blocks = ((percent / 10).round()).clamp(0, 10);
+    final blocks = ((percent * 17 / 100).round()).clamp(0, 17);
     final bar = List<String>.generate(
-      10,
-      (index) => index < blocks ? '🔵' : '⚪',
+      17,
+      (index) => index < blocks ? '●' : '○',
     ).join();
     final mute = snapshot.volumeMuted == true ? ' · 🔇 без звука' : '';
     return '🔊 Громкость: $bar $percent%$mute';
