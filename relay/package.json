@@ -1,0 +1,18 @@
+{
+  "name": "pc-personal-control-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.45.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
+  }
+}
