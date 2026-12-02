@@ -437,13 +437,12 @@ export class Household extends DurableObject {
     );
     await this.scheduleCommandTimeout();
     const resultText = sanitizeMessage(payload.text);
-    await this.telegram('editMessageText', {
-      chat_id: pending.chat_id,
-      message_id: pending.message_id,
-      text: this.dashboardText(
-        resultText || (payload.ok ? '✅ Готово.' : '⚠️ Команда не выполнена.'),
-      ),
-    });
+    await this.upsertDashboard(
+      pending.chat_id,
+      resultText || (payload.ok ? '✅ Готово.' : '⚠️ Команда не выполнена.'),
+      null,
+      pending.message_id,
+    );
   }
 
   async webSocketClose(socket, code, reason) {
@@ -473,10 +472,11 @@ export class Household extends DurableObject {
         'DELETE FROM pending_commands WHERE request_id = ?',
         command.request_id,
       );
-      await this.editMessage(
+      await this.upsertDashboard(
         command.chat_id,
-        command.message_id,
         '⚠️ Компьютер не ответил вовремя.',
+        null,
+        command.message_id,
       );
     }
     await this.scheduleCommandTimeout();
@@ -504,6 +504,12 @@ export class Household extends DurableObject {
     const text = message.text.trim();
     const command = text.split(/\s+/, 1)[0].split('@', 1)[0].toLowerCase();
     const argument = text.slice(command.length).trim();
+    const keyboardAction = getKeyboardAction(text);
+    console.info('Telegram private message received', {
+      command: command.startsWith('/') ? command : null,
+      keyboardAction,
+      owner: this.isOwner(chatId),
+    });
     if (command === '/pair' && PAIR_CODE.test(argument.toUpperCase())) {
       await this.claimPairing(chatId, argument.toUpperCase());
       return;
@@ -554,7 +560,6 @@ export class Household extends DurableObject {
       }
       return;
     }
-    const keyboardAction = getKeyboardAction(text);
     if (keyboardAction) {
       await this.handleKeyboardAction(chatId, keyboardAction);
       return;
@@ -1058,11 +1063,15 @@ export class Household extends DurableObject {
   }
 
   async sendMessage(chatId, text, options = {}) {
-    return this.telegram('sendMessage', {
+    const result = await this.telegram('sendMessage', {
       chat_id: chatId,
       text,
       ...options,
     });
+    console.info('Telegram sendMessage succeeded', {
+      messageId: result?.message_id,
+    });
+    return result;
   }
 
   async telegram(method, body) {
